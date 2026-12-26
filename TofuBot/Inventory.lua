@@ -24,6 +24,7 @@ local EDGE = {0.25, 0.25, 0.23};
 
 local FLAG_MARKED, FLAG_CANNOT_WEAR, FLAG_GEAR, FLAG_OPENS, FLAG_USE, FLAG_LOCKED, FLAG_BINDS, FLAG_NO_SALE = 1, 2, 4, 8, 16, 32, 64, 128;
 
+local RARE = 3;              -- item quality from which destroying asks for DELETE
 local EMPTY_BAG_SLOT = "Empty bag slot";
 local LEFT_CLICKS = "Left-click or drag: pick an item up, then drop it on a gear slot or on any slot in the bags or the bank. Equal items stack, others swap places. On a bag's icon it goes to the first free slot of that bag.";
 local LINK_CLICK = "Shift-left-click: link it in chat.";
@@ -33,12 +34,12 @@ local MODES = {
 		"Right-click worn gear: the bot takes it off.",
 		"Right-click an item in the bank: it goes to the bags.",
 		LEFT_CLICKS, LINK_CLICK}},
-	{key = "sell", title = "Sell", hint = "Right-click marks or unmarks a stack for the next Sell and Restock.", tip = {
-		"Right-click an item in the bags: mark it for sale, or take the mark off.",
-		"Marked items show a gold coin. The bot sells them with its junk at the next Sell and Restock, and never puts them in the guild bank.",
+	{key = "sell", title = "Mark to Sell", hint = "Right-click marks or unmarks a stack. It sells at your next vendor visit or Sell and Restock.", tip = {
+		"Right-click an item in the bags: mark it for sale, or take the mark off. Nothing is sold yet.",
+		"Marked items show a gold coin. The bot sells them with its junk at your next vendor visit or Sell and Restock, and never puts them in the guild bank.",
 		LEFT_CLICKS, LINK_CLICK}},
-	{key = "destroy", title = "Destroy", hint = "Right-click destroys a stack, after a Yes/No.", tip = {
-		"Right-click an item in the bags or the bank: destroy the whole stack. You are asked first.",
+	{key = "destroy", title = "Destroy", hint = "Right-click destroys a stack. You are asked first.", tip = {
+		"Right-click an item in the bags or the bank: destroy the whole stack. You are asked first, and for rare or better items you type DELETE.",
 		LEFT_CLICKS, LINK_CLICK}},
 };
 
@@ -149,11 +150,51 @@ StaticPopupDialogs["TOFUBOT_BAG_DESTROY"] = {
 	showAlert = 1,
 };
 
+-- For rare and better items, as the game itself asks.
+StaticPopupDialogs["TOFUBOT_BAG_DESTROY_GOOD"] = {
+	text = "Destroy %s? It belongs to %s and cannot be brought back.\n\nType \"DELETE\" into the field to confirm.",
+	button1 = YES,
+	button2 = NO,
+	hasEditBox = 1,
+	maxLetters = 32,
+	OnShow = function(self)
+		self.button1:Disable();
+		self.editBox:SetText("");
+		self.editBox:SetFocus();
+	end,
+	OnHide = function(self) self.editBox:SetText(""); end,
+	OnAccept = function(self, data) Order("destroy", data.item); end,
+	EditBoxOnTextChanged = function(self)
+		if (strupper(self:GetText()) == "DELETE") then
+			self:GetParent().button1:Enable();
+		else
+			self:GetParent().button1:Disable();
+		end
+	end,
+	EditBoxOnEnterPressed = function(self)
+		if (strupper(self:GetText()) == "DELETE") then
+			self:GetParent().button1:Click();
+		end
+	end,
+	EditBoxOnEscapePressed = function(self) self:GetParent():Hide(); end,
+	timeout = 0,
+	whileDead = 1,
+	hideOnEscape = 1,
+};
+
 local function Ask(which, item, slot)
 	local dialog = StaticPopup_Show(which, (KnownLink(item) or "this item") .. (item.count > 1 and " x" .. item.count or ""), scope);
 	if (dialog) then
 		dialog.data = {item = item, slot = slot};
 	end
+end
+
+-- An item whose quality is not known yet counts as a good one.
+local function AskDestroy(item)
+	local _, _, quality = GetItemInfo(LinkString(item));
+	local good = not quality or quality >= RARE;
+	StaticPopup_Hide(good and "TOFUBOT_BAG_DESTROY" or "TOFUBOT_BAG_DESTROY_GOOD");
+	Ask(good and "TOFUBOT_BAG_DESTROY_GOOD" or "TOFUBOT_BAG_DESTROY", item);
 end
 
 local function EquipIt(item, slot)
@@ -194,7 +235,7 @@ local function RightClick(cell)
 		if (where == "g") then
 			Status("Take it off first.");
 		else
-			Ask("TOFUBOT_BAG_DESTROY", item);
+			AskDestroy(item);
 		end
 	elseif (where == "g") then
 		Order("takeoff", item);
@@ -205,7 +246,7 @@ local function RightClick(cell)
 	elseif (Has(item, FLAG_GEAR)) then
 		EquipIt(item);
 	else
-		Status("Nothing to do with that. Drag it to the bank, or pick Sell or Destroy.");
+		Status("Nothing to do with that. Drag it to the bank, or pick Mark to Sell or Destroy.");
 	end
 end
 
@@ -215,7 +256,7 @@ local function RightClickText(cell)
 		if (where ~= "b") then
 			return nil;
 		elseif (Has(item, FLAG_NO_SALE)) then
-			return "Cannot be marked for sale.";
+			return "Cannot be marked for sale, because it cannot be sold";
 		end
 		return Has(item, FLAG_MARKED) and "Right-click to take the sale mark off" or "Right-click to mark it for sale";
 	elseif (mode.key == "destroy") then
@@ -254,7 +295,7 @@ local function EnterCell(cell)
 	end
 	GameTooltip:SetHyperlink(LinkString(cell.item));
 	if (Has(cell.item, FLAG_MARKED)) then
-		GameTooltip:AddLine("Sold at the next Sell and Restock", 1, 0.82, 0);
+		GameTooltip:AddLine("Marked: sells at your next vendor visit or Sell and Restock", 1, 0.82, 0);
 	end
 	local text = RightClickText(cell);
 	if (text) then
@@ -710,6 +751,7 @@ local function Build()
 		DropCarried();
 		StaticPopup_Hide("TOFUBOT_BAG_BIND");
 		StaticPopup_Hide("TOFUBOT_BAG_DESTROY");
+		StaticPopup_Hide("TOFUBOT_BAG_DESTROY_GOOD");
 		Send("close");
 	end);
 	window:SetScript("OnUpdate", function()
