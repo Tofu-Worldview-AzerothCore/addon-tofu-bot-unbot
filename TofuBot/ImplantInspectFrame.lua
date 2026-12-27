@@ -231,7 +231,7 @@ function TofuBotQueryItemByID(itemID)
 	itemName,_,itemQuality,itemLevel,itemMinLevel,itemType,itemSubType,_,itemEquipLoc,itemTexture = GetItemInfo(itemID);
 	local needQuery = false;
 	if (itemName == nil or itemTexture == nil) then
-		YssBossLoot:QueryItemInfo(itemID);
+		TofuBotQueryItem(itemID);
 		itemName = "???";
 		itemTexture = "Interface\\Icons\\Temp";
 		needQuery = true;
@@ -252,7 +252,7 @@ function TofuBotUpdateItems(items)
 			item[5],_,item[6],item[7],item[8],item[9],item[10],_,item[11],item[4] = GetItemInfo(item[3]);
 			item[2] = false;
 			if (item[5] == nil or item[4] == nil) then
-				YssBossLoot:QueryItemInfo(item[3]);
+				TofuBotQueryItem(item[3]);
 				item[5] = "???";
 				item[4] = "Interface\\Icons\\Temp";
 				item[2] = true;

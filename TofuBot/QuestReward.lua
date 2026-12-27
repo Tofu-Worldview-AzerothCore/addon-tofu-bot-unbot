@@ -15,7 +15,7 @@ function RecvQuestReward(name, info)
 			itemName,_,_,_,_,_,_,_,_,texture = GetItemInfo(itemID);
 			local needQuery = false;
 			if (itemName == nil or texture == nil) then
-				YssBossLoot:QueryItemInfo(itemID);
+				TofuBotQueryItem(itemID);
 				itemName = "???";
 				texture = "Interface\\Icons\\Temp";
 				needQuery = true;

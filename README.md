@@ -54,7 +54,7 @@ Cast Spells window (`TofuBot/Spellbook.lua`): the targeted bot's spellbook, with
 
 ## Installation
 
-Tofu Worldview players get TofuBot with the launcher's addon pack, which keeps it up to date. By hand: put the `TofuBot` and `YssBossLoot` folders of this repo (branch `tofu`) in `Interface/AddOns` and restart the game. TofuBot needs YssBossLoot, a separate addon, for item tooltips.
+Tofu Worldview players get TofuBot with the launcher's addon pack, which keeps it up to date. By hand: put the `TofuBot` folder of this repo (branch `tofu`) in `Interface/AddOns` and restart the game.
 
 ---
 

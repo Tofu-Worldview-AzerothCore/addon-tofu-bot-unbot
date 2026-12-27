@@ -639,3 +639,16 @@ function TofuBotFrameUpdate(ubFrame, tick)
 		TofuBotInitInspectFrame();
 	end
 end
+
+-- The client asks the server for an item it does not know when a tooltip shows it; the item is asked for again only after 5 seconds, because the bot windows call this at every redraw.
+local itemFetcher = CreateFrame("GameTooltip", "TofuBotItemFetcher", nil, "GameTooltipTemplate");
+local itemAsked = {};
+function TofuBotQueryItem(itemID)
+	local now = GetTime();
+	if (itemID == nil or GetItemInfo(itemID) or (itemAsked[itemID] and now - itemAsked[itemID] < 5)) then
+		return;
+	end
+	itemAsked[itemID] = now;
+	itemFetcher:SetOwner(UIParent, "ANCHOR_NONE");
+	itemFetcher:SetHyperlink("item:" .. itemID);
+end

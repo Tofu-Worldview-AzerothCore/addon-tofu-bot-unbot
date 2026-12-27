@@ -386,7 +386,7 @@ function RecvOnceItemToBags(bagsFrame,info)
 	name,_,_,_,_,_,_,_,_,texture = GetItemInfo(itemID);
 	local needQuery = false;
 	if (name == nil or texture == nil) then
-		YssBossLoot:QueryItemInfo(itemID);
+		TofuBotQueryItem(itemID);
 		name = "???";
 		texture = bagsFrame.normalIcon;
 		needQuery = true;
